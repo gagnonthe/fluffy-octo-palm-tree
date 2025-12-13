@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minecraft HTML - Version Améliorée</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Minecraft', 'Press Start 2P', monospace;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 100%);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        #gameContainer {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        #gameCanvas {
+            border: 4px solid #333;
+            background: #87CEEB;
+            cursor: crosshair;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        #hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            font-size: 14px;
+            z-index: 10;
+        }
+
+        #inventory {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 5px;
+            z-index: 10;
+        }
+
+        .inventory-slot {
+            width: 50px;
+            height: 50px;
+            border: 3px solid #333;
+            background: rgba(139, 69, 19, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+        }
+
+        .inventory-slot:hover {
+            border-color: #fff;
+            transform: scale(1.1);
+        }
+
+        .inventory-slot.selected {
+            border-color: #FFD700;
+            box-shadow: 0 0 10px #FFD700;
+        }
+
+        .inventory-slot .block-icon {
+            width: 40px;
+            height: 40px;
+        }
+
+        .inventory-slot .label {
+            position: absolute;
+            bottom: -20px;
+            font-size: 10px;
+            color: white;
+            text-shadow: 1px 1px 2px black;
+        }
+
+        #controls {
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        #controls h3 {
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        #controls p {
+            margin: 5px 0;
+        }
+
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            color: white;
+        }
+
+        #startScreen h1 {
+            font-size: 48px;
+            margin-bottom: 30px;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.8);
+        }
+
+        #startScreen button {
+            padding: 15px 40px;
+            font-size: 20px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+            font-family: inherit;
+            transition: all 0.3s;
+        }
+
+        #startScreen button:hover {
+            background: #45a049;
+            transform: scale(1.1);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div id="startScreen">
+        <h1>🎮 Minecraft HTML</h1>
+        <button onclick="startGame()">Commencer à Jouer</button>
+    </div>
+
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        
+        <div id="hud">
+            <div>Position: <span id="posX">0</span>, <span id="posY">0</span></div>
+            <div>Bloc sélectionné: <span id="selectedBlock">Herbe</span></div>
+            <div>Mode: <span id="gameMode">Construction</span></div>
+            <div>FPS: <span id="fps">60</span></div>
+        </div>
+
+        <div id="inventory">
+            <div class="inventory-slot selected" data-block="grass" onclick="selectBlock('grass')">
+                <div class="block-icon" style="background: linear-gradient(to bottom, #7ec850 0%, #7ec850 80%, #8b4513 80%, #8b4513 100%);"></div>
+                <div class="label">Herbe (1)</div>
+            </div>
+            <div class="inventory-slot" data-block="dirt" onclick="selectBlock('dirt')">
+                <div class="block-icon" style="background: #8b4513;"></div>
+                <div class="label">Terre (2)</div>
+            </div>
+            <div class="inventory-slot" data-block="stone" onclick="selectBlock('stone')">
+                <div class="block-icon" style="background: #888;"></div>
+                <div class="label">Pierre (3)</div>
+            </div>
+            <div class="inventory-slot" data-block="wood" onclick="selectBlock('wood')">
+                <div class="block-icon" style="background: #a0522d;"></div>
+                <div class="label">Bois (4)</div>
+            </div>
+            <div class="inventory-slot" data-block="sand" onclick="selectBlock('sand')">
+                <div class="block-icon" style="background: #f4e4c1;"></div>
+                <div class="label">Sable (5)</div>
+            </div>
+            <div class="inventory-slot" data-block="water" onclick="selectBlock('water')">
+                <div class="block-icon" style="background: rgba(30, 144, 255, 0.7);"></div>
+                <div class="label">Eau (6)</div>
+            </div>
+            <div class="inventory-slot" data-block="lava" onclick="selectBlock('lava')">
+                <div class="block-icon" style="background: linear-gradient(45deg, #ff4500, #ff8c00);"></div>
+                <div class="label">Lave (7)</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="controls">
+        <h3>🎮 Contrôles</h3>
+        <p><strong>Clic gauche:</strong> Placer un bloc | <strong>Clic droit:</strong> Détruire un bloc</p>
+        <p><strong>1-7:</strong> Sélectionner un bloc | <strong>Flèches:</strong> Déplacer la caméra</p>
+        <p><strong>+/-:</strong> Zoom | <strong>R:</strong> Réinitialiser</p>
+    </div>
+
+    <script>
+        // Configuration du jeu
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const BLOCK_SIZE = 40;
+        const GRID_WIDTH = Math.ceil(canvas.width / BLOCK_SIZE) + 5;
+        const GRID_HEIGHT = Math.ceil(canvas.height / BLOCK_SIZE) + 5;
+
+        // État du jeu
+        let gameState = {
+            world: {},
+            camera: { x: 0, y: 0, zoom: 1 },
+            selectedBlock: 'grass',
+            mousePos: { x: 0, y: 0 },
+            keys: {},
+            lastFrameTime: 0,
+            fps: 0
+        };
+
+        // Définition des types de blocs
+        const blockTypes = {
+            grass: {
+                name: 'Herbe',
+                colors: ['#7ec850', '#6cb841', '#5aa832'],
+                bottomColor: '#8b4513',
+                solid: true
+            },
+            dirt: {
+                name: 'Terre',
+                colors: ['#8b4513', '#7a3d0f', '#6b350b'],
+                solid: true
+            },
+            stone: {
+                name: 'Pierre',
+                colors: ['#888', '#777', '#666'],
+                solid: true
+            },
+            wood: {
+                name: 'Bois',
+                colors: ['#a0522d', '#8b4513', '#654321'],
+                solid: true
+            },
+            sand: {
+                name: 'Sable',
+                colors: ['#f4e4c1', '#e6d5a8', '#d8c690'],
+                solid: true
+            },
+            water: {
+                name: 'Eau',
+                colors: ['rgba(30, 144, 255, 0.7)', 'rgba(25, 125, 230, 0.7)', 'rgba(20, 105, 200, 0.7)'],
+                solid: false
+            },
+            lava: {
+                name: 'Lave',
+                colors: ['#ff4500', '#ff6347', '#ff8c00'],
+                solid: false,
+                animated: true
+            }
+        };
+
+        // Initialisation du monde
+        function initWorld() {
+            // Créer un terrain de base
+            const groundLevel = Math.floor(GRID_HEIGHT * 0.6);
+            
+            for (let x = -10; x < GRID_WIDTH + 10; x++) {
+                // Terrain avec variation
+                const variation = Math.sin(x * 0.3) * 2;
+                const y = groundLevel + Math.floor(variation);
+                
+                // Couche d'herbe
+                setBlock(x, y, 'grass');
+                
+                // Couches de terre
+                for (let dy = 1; dy <= 3; dy++) {
+                    setBlock(x, y + dy, 'dirt');
+                }
+                
+                // Couches de pierre
+                for (let dy = 4; dy <= 8; dy++) {
+                    setBlock(x, y + dy, 'stone');
+                }
+            }
+
+            // Ajouter quelques arbres
+            for (let i = 0; i < 5; i++) {
+                const treeX = Math.floor(Math.random() * GRID_WIDTH) - 5;
+                const treeY = groundLevel - 1;
+                
+                // Tronc
+                for (let h = 0; h < 4; h++) {
+                    setBlock(treeX, treeY - h, 'wood');
+                }
+                
+                // Feuilles (simplifiées avec des blocs d'herbe)
+                for (let dx = -1; dx <= 1; dx++) {
+                    for (let dy = -5; dy <= -4; dy++) {
+                        setBlock(treeX + dx, treeY + dy, 'grass');
+                    }
+                }
+            }
+
+            // Ajouter une petite piscine d'eau
+            const poolX = Math.floor(GRID_WIDTH / 2);
+            const poolY = groundLevel - 1;
+            for (let x = 0; x < 4; x++) {
+                for (let y = 0; y < 2; y++) {
+                    setBlock(poolX + x, poolY + y, 'water');
+                }
+            }
+        }
+
+        // Gestion des blocs
+        function setBlock(x, y, type) {
+            const key = `${x},${y}`;
+            if (type === null) {
+                delete gameState.world[key];
+            } else {
+                gameState.world[key] = type;
+            }
+        }
+
+        function getBlock(x, y) {
+            const key = `${x},${y}`;
+            return gameState.world[key] || null;
+        }
+
+        // Conversion des coordonnées
+        function screenToWorld(screenX, screenY) {
+            const worldX = Math.floor((screenX + gameState.camera.x) / (BLOCK_SIZE * gameState.camera.zoom));
+            const worldY = Math.floor((screenY + gameState.camera.y) / (BLOCK_SIZE * gameState.camera.zoom));
+            return { x: worldX, y: worldY };
+        }
+
+        function worldToScreen(worldX, worldY) {
+            const screenX = worldX * BLOCK_SIZE * gameState.camera.zoom - gameState.camera.x;
+            const screenY = worldY * BLOCK_SIZE * gameState.camera.zoom - gameState.camera.y;
+            return { x: screenX, y: screenY };
+        }
+
+        // Rendu
+        function drawBlock(x, y, type) {
+            const blockDef = blockTypes[type];
+            if (!blockDef) return;
+
+            const pos = worldToScreen(x, y);
+            const size = BLOCK_SIZE * gameState.camera.zoom;
+
+            // Dessiner le bloc principal
+            const colorIndex = blockDef.animated ? 
+                Math.floor(Date.now() / 200) % blockDef.colors.length : 
+                (x + y) % blockDef.colors.length;
+            
+            ctx.fillStyle = blockDef.colors[colorIndex];
+            ctx.fillRect(pos.x, pos.y, size, size);
+
+            // Effet de relief pour les blocs solides
+            if (blockDef.solid) {
+                // Ombre
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                ctx.fillRect(pos.x, pos.y + size * 0.8, size, size * 0.2);
+                
+                // Lumière
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+                ctx.fillRect(pos.x, pos.y, size, size * 0.2);
+            }
+
+            // Bordure pour les blocs d'herbe
+            if (type === 'grass' && blockDef.bottomColor) {
+                ctx.fillStyle = blockDef.bottomColor;
+                ctx.fillRect(pos.x, pos.y + size * 0.8, size, size * 0.2);
+            }
+
+            // Contour
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(pos.x, pos.y, size, size);
+        }
+
+        function render() {
+            // Effacer le canvas
+            ctx.fillStyle = '#87CEEB';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Dessiner le soleil
+            const sunX = canvas.width - 80;
+            const sunY = 60;
+            ctx.fillStyle = '#FFD700';
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, 30, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Rayons du soleil
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.5)';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.moveTo(sunX + Math.cos(angle) * 35, sunY + Math.sin(angle) * 35);
+                ctx.lineTo(sunX + Math.cos(angle) * 50, sunY + Math.sin(angle) * 50);
+                ctx.stroke();
+            }
+
+            // Dessiner les nuages
+            drawCloud(100, 80);
+            drawCloud(300, 100);
+            drawCloud(600, 70);
+
+            // Dessiner tous les blocs
+            const startX = Math.floor(gameState.camera.x / (BLOCK_SIZE * gameState.camera.zoom)) - 2;
+            const startY = Math.floor(gameState.camera.y / (BLOCK_SIZE * gameState.camera.zoom)) - 2;
+            const endX = startX + Math.ceil(canvas.width / (BLOCK_SIZE * gameState.camera.zoom)) + 4;
+            const endY = startY + Math.ceil(canvas.height / (BLOCK_SIZE * gameState.camera.zoom)) + 4;
+
+            for (let x = startX; x <= endX; x++) {
+                for (let y = startY; y <= endY; y++) {
+                    const block = getBlock(x, y);
+                    if (block) {
+                        drawBlock(x, y, block);
+                    }
+                }
+            }
+
+            // Dessiner le curseur
+            const worldPos = screenToWorld(gameState.mousePos.x, gameState.mousePos.y);
+            const cursorPos = worldToScreen(worldPos.x, worldPos.y);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(cursorPos.x, cursorPos.y, BLOCK_SIZE * gameState.camera.zoom, BLOCK_SIZE * gameState.camera.zoom);
+        }
+
+        function drawCloud(x, y) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.beginPath();
+            ctx.arc(x, y, 20, 0, Math.PI * 2);
+            ctx.arc(x + 20, y, 25, 0, Math.PI * 2);
+            ctx.arc(x + 40, y, 20, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Mise à jour du jeu
+        function update(deltaTime) {
+            const cameraSpeed = 300 * deltaTime;
+            const zoomSpeed = 2 * deltaTime;
+
+            // Déplacement de la caméra
+            if (gameState.keys['ArrowLeft']) gameState.camera.x -= cameraSpeed;
+            if (gameState.keys['ArrowRight']) gameState.camera.x += cameraSpeed;
+            if (gameState.keys['ArrowUp']) gameState.camera.y -= cameraSpeed;
+            if (gameState.keys['ArrowDown']) gameState.camera.y += cameraSpeed;
+
+            // Zoom
+            if (gameState.keys['+'] || gameState.keys['=']) {
+                gameState.camera.zoom = Math.min(gameState.camera.zoom + zoomSpeed, 3);
+            }
+            if (gameState.keys['-'] || gameState.keys['_']) {
+                gameState.camera.zoom = Math.max(gameState.camera.zoom - zoomSpeed, 0.5);
+            }
+
+            // Réinitialiser
+            if (gameState.keys['r'] || gameState.keys['R']) {
+                gameState.camera = { x: 0, y: 0, zoom: 1 };
+                gameState.keys['r'] = false;
+                gameState.keys['R'] = false;
+            }
+
+            // Limiter la caméra
+            gameState.camera.x = Math.max(0, gameState.camera.x);
+            gameState.camera.y = Math.max(0, gameState.camera.y);
+        }
+
+        // Boucle de jeu
+        function gameLoop(timestamp) {
+            const deltaTime = (timestamp - gameState.lastFrameTime) / 1000;
+            gameState.lastFrameTime = timestamp;
+
+            // Calculer FPS
+            gameState.fps = Math.round(1 / deltaTime);
+            document.getElementById('fps').textContent = gameState.fps;
+
+            update(deltaTime);
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Gestion des événements
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const worldPos = screenToWorld(x, y);
+            
+            setBlock(worldPos.x, worldPos.y, gameState.selectedBlock);
+        });
+
+        canvas.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const worldPos = screenToWorld(x, y);
+            
+            setBlock(worldPos.x, worldPos.y, null);
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            gameState.mousePos.x = e.clientX - rect.left;
+            gameState.mousePos.y = e.clientY - rect.top;
+            
+            const worldPos = screenToWorld(gameState.mousePos.x, gameState.mousePos.y);
+            document.getElementById('posX').textContent = worldPos.x;
+            document.getElementById('posY').textContent = worldPos.y;
+        });
+
+        document.addEventListener('keydown', (e) => {
+            gameState.keys[e.key] = true;
+            
+            // Sélection rapide de blocs
+            const blockKeys = {
+                '1': 'grass',
+                '2': 'dirt',
+                '3': 'stone',
+                '4': 'wood',
+                '5': 'sand',
+                '6': 'water',
+                '7': 'lava'
+            };
+            
+            if (blockKeys[e.key]) {
+                selectBlock(blockKeys[e.key]);
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            gameState.keys[e.key] = false;
+        });
+
+        // Sélection de bloc
+        function selectBlock(blockType) {
+            gameState.selectedBlock = blockType;
+            document.getElementById('selectedBlock').textContent = blockTypes[blockType].name;
+            
+            // Mettre à jour l'interface
+            document.querySelectorAll('.inventory-slot').forEach(slot => {
+                slot.classList.remove('selected');
+                if (slot.dataset.block === blockType) {
+                    slot.classList.add('selected');
+                }
+            });
+        }
+
+        // Démarrage du jeu
+        function startGame() {
+            document.getElementById('startScreen').classList.add('hidden');
+            initWorld();
+            gameState.lastFrameTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Initialisation
+        window.addEventListener('load', () => {
+            console.log('Minecraft HTML chargé et prêt!');
+        });
+    </script>
+</body>
+</html>
