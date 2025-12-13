@@ -266,6 +266,11 @@
             }
         };
 
+        // Constantes de génération du monde
+        const TERRAIN_FREQUENCY = 0.3;
+        const TERRAIN_AMPLITUDE = 2;
+        const POOL_DEPTH_OFFSET = -1;
+
         // Initialisation du monde
         function initWorld() {
             // Créer un terrain de base
@@ -273,7 +278,7 @@
             
             for (let x = -10; x < GRID_WIDTH + 10; x++) {
                 // Terrain avec variation
-                const variation = Math.sin(x * 0.3) * 2;
+                const variation = Math.sin(x * TERRAIN_FREQUENCY) * TERRAIN_AMPLITUDE;
                 const y = groundLevel + Math.floor(variation);
                 
                 // Couche d'herbe
@@ -292,7 +297,7 @@
 
             // Ajouter quelques arbres
             for (let i = 0; i < 5; i++) {
-                const treeX = Math.floor(Math.random() * GRID_WIDTH) - 5;
+                const treeX = Math.floor(Math.random() * (GRID_WIDTH - 10)) + 5;
                 const treeY = groundLevel - 1;
                 
                 // Tronc
@@ -310,7 +315,7 @@
 
             // Ajouter une petite piscine d'eau
             const poolX = Math.floor(GRID_WIDTH / 2);
-            const poolY = groundLevel - 1;
+            const poolY = groundLevel + POOL_DEPTH_OFFSET;
             for (let x = 0; x < 4; x++) {
                 for (let y = 0; y < 2; y++) {
                     setBlock(poolX + x, poolY + y, 'water');
@@ -479,11 +484,11 @@
 
         // Boucle de jeu
         function gameLoop(timestamp) {
-            const deltaTime = (timestamp - gameState.lastFrameTime) / 1000;
+            const deltaTime = Math.max((timestamp - gameState.lastFrameTime) / 1000, 0.001);
             gameState.lastFrameTime = timestamp;
 
-            // Calculer FPS
-            gameState.fps = Math.round(1 / deltaTime);
+            // Calculer FPS (avec protection contre division par zéro)
+            gameState.fps = Math.min(Math.round(1 / deltaTime), 999);
             document.getElementById('fps').textContent = gameState.fps;
 
             update(deltaTime);
